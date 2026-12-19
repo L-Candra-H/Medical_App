@@ -1,0 +1,13 @@
+petunjuk instalasi :
+1. ekstrak file medical_app.zip
+2. eksport DB Medical App.sql ke server dan folder beserta file2nya ke dalam htdocs/ 
+3. edit file conf.php dan conf_medical_app.php yang berada didalam folder medical_app/conf
+   pada conf.php isi $db_password    = "...."; dan $db_name        = "...."; yang sama dengan conf.php SIMRS Khanza di server
+   pada conf_medical_app.php isi $db_password_medical_app = "......"; yang sama dengan password conf.php
+4.  ubah hak akses folder atau file dengan cara melalui terminal dengan sudo chomd....
+5. tes buka dengan cara :
+http://IP SERVER/medical_app/
+jika berhasil muncul menu login, coba tes login administrator kemudian cek pada menu PENGATURAN - INSTITUSI (apa logo muncul?) dan cek juga pada DATA - PETUGAS / KASIR apa sebagian dari petugas yang ada muncul photonya ? 
+
+6. Khusus ADMINISTRATOR, segera CETAK FORM UAT tersebut dan serahkan ke masing-masing petugas / kasir / keuangan agar mengisi dan mencentang. (untuk arsip IT)
+   untuk pdf TUTORIAL SINGKAT MEDICAL APP, bagikan saja ke masing-masing petugas / kasir agar di pelajari
