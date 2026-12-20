@@ -7,26 +7,50 @@ require_once __DIR__ . '/../conf/conf_medical_app.php';
 error_reporting(0);
 ini_set('display_errors', 0);
 
-$query = mysqli_query($conn,"
-    SELECT
-        CAST(AES_DECRYPT(u.id_user,'nur') AS CHAR) AS id_user,
+$loginNik = trim((string)(
+    $_SESSION['nik']
+    ?? $_SESSION['id_user']
+    ?? $_SESSION['username']
+    ?? $_SESSION['user_id']
+    ?? ''
+));
+
+function sensorKtp($ktp)
+{
+    $ktp = preg_replace('/\s+/', '', (string)$ktp);
+    $len = strlen($ktp);
+    if ($len === 0) {
+        return '-';
+    }
+    if ($len <= 8) {
+        return str_repeat('*', $len);
+    }
+    return substr($ktp, 0, 4) . str_repeat('*', $len - 8) . substr($ktp, -4);
+}
+
+$query = mysqli_query($conn, "
+    SELECT DISTINCT
+        CAST(AES_DECRYPT(u.id_user, 'nur') AS CHAR) AS id_user,
         p.nik,
         p.nama,
         p.no_ktp,
-        p.jbtn,
+        COALESCE(j.nm_jbtn, p.jbtn) AS jbtn,
         p.photo
-    FROM user u
+    FROM petugas pt
     INNER JOIN pegawai p
-        ON p.nik = TRIM(
-            CAST(AES_DECRYPT(u.id_user,'nur') AS CHAR)
-        )
+        ON TRIM(pt.nip) = TRIM(p.nik)
+    INNER JOIN jabatan j
+        ON pt.kd_jbtn = j.kd_jbtn
+    LEFT JOIN user u
+        ON TRIM(CAST(AES_DECRYPT(u.id_user, 'nur') AS CHAR)) = TRIM(p.nik)
     WHERE
-        (
-            u.billing_ralan='true'
-            OR u.billing_ranap='true'
-            OR u.billing_parsial='true'
+        TRIM(CAST(pt.status AS CHAR)) = '1'
+        AND UPPER(TRIM(p.stts_aktif)) = 'AKTIF'
+        AND (
+            LOWER(TRIM(j.nm_jbtn)) LIKE '%keuangan%'
+            OR LOWER(TRIM(j.nm_jbtn)) LIKE '%kasir%'
+            OR LOWER(TRIM(j.nm_jbtn)) LIKE '%pajak%'
         )
-        AND LOWER(TRIM(COALESCE(p.jbtn, ''))) NOT IN ('direktur', 'dir')
     ORDER BY p.nik ASC
 ");
 
@@ -105,8 +129,14 @@ $query = mysqli_query($conn,"
                                         <td class="text-nowrap">
                                             <?= htmlspecialchars($row['nama']); ?>
                                         </td>
+                                        <?php
+                                        $rowNik    = trim((string)($row['nik'] ?? ''));
+                                        $rowUser   = trim((string)($row['id_user'] ?? ''));
+                                        $isSelf    = ($loginNik !== '' && ($rowNik === $loginNik || ($rowUser !== '' && $rowUser === $loginNik)));
+                                        $ktpTampil = $isSelf ? ($row['no_ktp'] ?? '-') : sensorKtp($row['no_ktp'] ?? '');
+                                        ?>
                                         <td class="text-nowrap">
-                                            <?= htmlspecialchars($row['no_ktp']); ?>
+                                            <?= htmlspecialchars($ktpTampil); ?>
                                         </td>
                                     </tr>
                                 <?php endwhile; ?>

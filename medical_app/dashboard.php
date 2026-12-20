@@ -48,23 +48,39 @@ $rowAsisten   = mysqli_fetch_assoc($qAsisten);
 $totalAsisten = $rowAsisten['total'] ?? 0;
 
 // Total Kasir
-$qKasir = mysqli_query($conn,"
-    SELECT COUNT(*) AS total
-    FROM user u
+$qKasir = mysqli_query(
+    $conn,
+    "
+    SELECT
+        COUNT(DISTINCT pt.nip) AS total
+    FROM petugas pt
     INNER JOIN pegawai p
-        ON p.nik = TRIM(
-            CAST(AES_DECRYPT(u.id_user,'nur') AS CHAR)
-        )
+        ON TRIM(pt.nip) = TRIM(p.nik)
+    INNER JOIN jabatan j
+        ON pt.kd_jbtn = j.kd_jbtn
+    LEFT JOIN user u
+        ON TRIM(CAST(AES_DECRYPT(u.id_user, 'nur') AS CHAR)) = TRIM(p.nik)
     WHERE
-        (
-            u.billing_ralan='true'
-            OR u.billing_ranap='true'
-            OR u.billing_parsial='true'
+        TRIM(CAST(pt.status AS CHAR)) = '1'
+        AND UPPER(TRIM(p.stts_aktif)) = 'AKTIF'
+        AND (
+            LOWER(TRIM(j.nm_jbtn)) LIKE '%keuangan%'
+            OR LOWER(TRIM(j.nm_jbtn)) LIKE '%kasir%'
+            OR LOWER(TRIM(j.nm_jbtn)) LIKE '%pajak%'
         )
-        AND LOWER(TRIM(COALESCE(p.jbtn, ''))) NOT IN ('direktur', 'dir')
-");
-$rowKasir   = mysqli_fetch_assoc($qKasir);
-$totalKasir = $rowKasir['total'] ?? 0;
+    "
+);
+
+if (!$qKasir) {
+    error_log(
+        'Query Total Kasir gagal: ' .
+        mysqli_error($conn)
+    );
+    $totalKasir = 0;
+} else {
+    $rowKasir = mysqli_fetch_assoc($qKasir);
+    $totalKasir = (int)($rowKasir['total'] ?? 0);
+}
 
 // Total Pasien Rawat Inap
 $qPasien = mysqli_query($conn,"
